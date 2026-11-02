@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="referrer" content="no-referrer" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src https://rpc.quai.network; img-src data:; base-uri 'none'; form-action 'none'" />
+<title>Quai Relay — get stuck QUAI out</title>
+<style>
+  :root { --bg:#0b0a10; --card:#14121c; --line:#2a2638; --text:#ece9f5; --muted:#9a94ad; --accent:#e5243b; --ok:#3ddc97; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; padding:24px 16px 56px; }
+  main { max-width:520px; margin:0 auto; }
+  h1 { font-size:1.55rem; margin:0 0 6px; text-wrap:balance; }
+  .lede { font-weight:600; margin:0 0 10px; }
+  p { margin:0 0 14px; } .muted { color:var(--muted); font-size:.9rem; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; margin:18px 0; }
+  .row { display:flex; justify-content:space-between; gap:12px; align-items:baseline; padding:6px 0; }
+  .label { font-size:.74rem; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .mono { font-family:ui-monospace,"JetBrains Mono",Consolas,monospace; font-size:.9rem; word-break:break-all; font-variant-numeric:tabular-nums; }
+  label.label { display:block; margin:16px 0 6px; }
+  input { width:100%; background:#0e0c15; color:var(--text); border:1px solid var(--line); border-radius:10px; padding:12px; font:inherit; }
+  input:focus-visible, button:focus-visible, a:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  button { font:inherit; font-weight:600; border-radius:10px; border:1px solid var(--line); background:transparent; color:var(--text); padding:9px 14px; cursor:pointer; }
+  button.primary { width:100%; margin-top:16px; padding:13px; background:var(--accent); border-color:var(--accent); color:#fff; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .modes { display:flex; gap:8px; margin-top:14px; } .modes button[aria-pressed="true"] { border-color:var(--accent); }
+  .note { font-size:.88rem; color:var(--muted); margin:12px 0 0; } .note.err { color:#ff7a6b; } .note.ok { color:var(--ok); }
+  a { color:var(--text); }
+  /* decorative: dots leaving a wallet. own line, overlaps nothing, still for reduced motion */
+  .anim { position:relative; height:20px; margin:4px 0 14px; overflow:hidden; }
+  .anim i { position:absolute; top:8px; left:18px; width:5px; height:5px; border-radius:50%; background:var(--accent); opacity:0; animation:drift 2.8s linear infinite; }
+  .anim i:nth-child(2){animation-delay:.9s} .anim i:nth-child(3){animation-delay:1.8s}
+  .anim b { position:absolute; top:4px; width:12px; height:12px; border-radius:3px; border:1.5px solid var(--line); } .anim b.home { left:132px; border-color:var(--accent); }
+  @keyframes drift { 0%{transform:translateX(0);opacity:0} 15%,85%{opacity:1} 100%{transform:translateX(110px);opacity:0} }
+  @media (prefers-reduced-motion:reduce){ .anim i{animation:none;opacity:1} .anim i:nth-child(2){left:60px} .anim i:nth-child(3){left:102px} }
+</style>
+</head>
+<body>
+<main>
+  <h1>Get stuck QUAI out</h1>
+  <p class="lede">Funds stuck in an in-app wallet that will not send? This gets them out.</p>
+  <div class="anim" aria-hidden="true"><b></b><i></i><i></i><i></i><b class="home"></b></div>
+  <p class="muted">Some wallets can <em>call a contract</em> but cannot make a plain transfer. This page makes one contract call to a tiny public relay, which hands your QUAI straight to the address you choose — in the same transaction. It never asks for a seed phrase or a private key, and it has nowhere to send one.</p>
+
+  <section class="card" aria-label="Send QUAI">
+    <div class="row"><span class="label">From</span><span class="mono" id="from">Not connected</span></div>
+    <div class="row"><span class="label">Balance</span><span class="mono" id="balance">—</span></div>
+    <button class="primary" id="connect" type="button">Connect the wallet holding the QUAI</button>
+
+    <div id="form" hidden>
+      <label class="label" for="to">Send it to this address</label>
+      <input id="to" class="mono" placeholder="0x00…" autocomplete="off" autocapitalize="off" spellcheck="false" />
+      <p class="muted" style="margin-top:6px">Paste it — do not retype it. It must start with <span class="mono">0x00</span>.</p>
+      <div class="modes">
+        <button type="button" id="mode-max" aria-pressed="true">Everything</button>
+        <button type="button" id="mode-some" aria-pressed="false">A set amount</button>
+      </div>
+      <input id="amount" inputmode="decimal" placeholder="0.0" style="margin-top:8px" hidden />
+      <div class="row" style="margin-top:14px"><span class="label">They receive</span><span class="mono" id="receive">—</span></div>
+      <div class="row"><span class="label">Network fee, kept back</span><span class="mono" id="fee">—</span></div>
+      <p class="note" id="status" role="status"></p>
+      <button class="primary" id="send" type="button" disabled>Send</button>
+    </div>
+  </section>
+
+  <p class="muted">A transfer cannot be undone, and QUAI sent to the wrong address cannot be recovered. Check the address before you approve it in your wallet.</p>
+  <p class="muted"><strong>What the relay is.</strong> A stateless contract with one function, <span class="mono">sendTo(address)</span>: no owner, no fee, no storage, no way to hold a balance — it rejects plain transfers so nothing can ever get stuck in it. Contract: <a id="relay-link" class="mono" rel="noopener noreferrer" target="_blank"></a>. Everything here is open source and this page loads no outside code.</p>
+</main>
+<script type="module" src="./app.js"></script>
+</body>
+</html>

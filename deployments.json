@@ -1,0 +1,21 @@
+{
+  "quai-mainnet-cyprus1": {
+    "chainId": 9,
+    "QuaiRelay": "0x003D2EC4C1Ff5e98898fEa6C6D1AAaA48FaDc11A",
+    "version": 2,
+    "deployTx": "0x001f0025ecd2a597a970f64144403005269cfbc72d7bcef61455e1ba885ae3fd",
+    "deployedAt": "2026-11-02",
+    "compiler": "solc 0.8.20, evm paris",
+    "runtimeBytes": 674,
+    "retired": [
+      {
+        "QuaiRelay": "0x0031B09e63592B713768761cdDACC603974c10bD",
+        "version": 1,
+        "deployTx": "0x001d00550b1d5f7b000dafff836b049983077d4079c51161dcb70f29f7acca7c",
+        "deployedAt": "2026-09-19",
+        "runtimeBytes": 600,
+        "why": "No Qi-ledger check: a send to a Qi address burned the whole gas limit instead of reverting with a reason. Still works for Quai recipients; do not use it for new sends."
+      }
+    ]
+  }
+}

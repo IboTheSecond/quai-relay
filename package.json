@@ -1,0 +1,11 @@
+{
+  "name": "quai-relay",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Get QUAI out of a wallet that can call a contract but cannot make a plain transfer.",
+  "scripts": {
+    "test": "node --test test/relay-core.test.mjs"
+  }
+}
